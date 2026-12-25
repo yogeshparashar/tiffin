@@ -27,7 +27,8 @@ docker compose up        # the same service with PostgreSQL
 
 ## The pipeline in your own copy
 
-Fork the repository and the pipeline is green with no edits and no cloud account. A pull request runs the
+The pipeline is green in any copy, with no edits and no cloud account. In a fork, open the **Actions** tab first
+and switch workflows on: GitHub keeps them off in a new fork. Then push a commit. A pull request runs the
 `test` job only. A push to `main` also runs `image`, which builds the image and pushes it to
 `ghcr.io/<your GitHub name, in small letters>/tiffin`; it appears under **Packages** in your profile.
 The `staging` and `production` jobs are skipped until the repository has a variable called `GCP_PROVIDER`
