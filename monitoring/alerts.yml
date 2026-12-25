@@ -1,0 +1,11 @@
+groups:
+  - name: tiffin
+    rules:
+      - alert: TiffinOrdersFailing
+        expr: |
+          sum(rate(tiffin_requests_total{path="/api/orders", status=~"5.."}[5m]))
+            / sum(rate(tiffin_requests_total{path="/api/orders"}[5m])) > 0.05
+        for: 2m
+        labels: { severity: page }
+        annotations:
+          summary: "More than 5% of lunch orders are failing"

@@ -1,0 +1,77 @@
+name: pipeline
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgres:18
+        env: { POSTGRES_USER: tiffin, POSTGRES_PASSWORD: ci-only, POSTGRES_DB: tiffin }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U tiffin" --health-interval 2s --health-retries 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.14" }
+      - run: pip install -r requirements.txt
+      - run: python -m unittest -v
+        env:
+          DATABASE_URL: postgresql://tiffin:ci-only@localhost:5432/tiffin
+
+  image:
+    needs: test
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions: { contents: read, packages: write }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: true
+          build-args: APP_VERSION=${{ github.sha }}
+          tags: ghcr.io/tiffin-example/tiffin:${{ github.sha }}
+
+  staging:
+    needs: image
+    runs-on: ubuntu-latest
+    environment: staging
+    permissions: { contents: read, id-token: write }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOYER }}
+      - uses: google-github-actions/get-gke-credentials@v3
+        with: { cluster_name: tiffin, location: asia-south1 }
+      - run: sh deploy.sh staging ${{ github.sha }}
+      - run: python3 smoke.py ${{ vars.URL }} ${{ github.sha }}
+
+  production:
+    needs: staging
+    runs-on: ubuntu-latest
+    environment: production  # set to wait for a person's approval, in the repository's settings
+    permissions: { contents: read, id-token: write }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOYER }}
+      - uses: google-github-actions/get-gke-credentials@v3
+        with: { cluster_name: tiffin, location: asia-south1 }
+      - run: sh deploy.sh production ${{ github.sha }}
+      - run: curl -fsS ${{ vars.URL }}/healthz | grep ${{ github.sha }}

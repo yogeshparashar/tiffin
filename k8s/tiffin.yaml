@@ -1,0 +1,42 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tiffin
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: tiffin }
+  template:
+    metadata:
+      labels: { app: tiffin }
+    spec:
+      containers:
+        - name: web
+          image: ghcr.io/tiffin-example/tiffin:IMAGE_TAG
+          ports: [{ containerPort: 8000 }]
+          envFrom:
+            - configMapRef: { name: tiffin-config }
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef: { name: tiffin-database, key: url }
+          readinessProbe:
+            httpGet: { path: /readyz, port: 8000 }
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /healthz, port: 8000 }
+            periodSeconds: 10
+          lifecycle:
+            preStop: { sleep: { seconds: 5 } }  # new requests stop coming first
+          resources:
+            requests: { cpu: 250m, memory: 512Mi }
+            limits: { memory: 512Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: tiffin
+spec:
+  type: LoadBalancer
+  selector: { app: tiffin }
+  ports: [{ port: 80, targetPort: 8000 }]

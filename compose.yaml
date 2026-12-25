@@ -1,0 +1,25 @@
+services:
+  web:
+    build: .
+    ports: ["8000:8000"]
+    environment:
+      ENVIRONMENT: compose
+      DATABASE_URL: postgresql://tiffin:local-only@db:5432/tiffin
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: tiffin
+      POSTGRES_PASSWORD: local-only
+      POSTGRES_DB: tiffin
+    volumes: ["orders:/var/lib/postgresql"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tiffin"]
+      interval: 2s
+      retries: 15
+
+volumes:
+  orders:
