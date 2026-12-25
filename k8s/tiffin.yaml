@@ -12,7 +12,7 @@ spec:
     spec:
       containers:
         - name: web
-          image: ghcr.io/tiffin-example/tiffin:IMAGE_TAG
+          image: IMAGE_NAME:IMAGE_TAG  # deploy.sh fills in both
           ports: [{ containerPort: 8000 }]
           envFrom:
             - configMapRef: { name: tiffin-config }

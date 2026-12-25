@@ -27,7 +27,11 @@ docker compose up        # the same service with PostgreSQL
 
 ## The pipeline in your own copy
 
-A pull request runs the `test` job only, and needs nothing from you. The `image` job pushes to a container
-registry: fork the repository and replace `tiffin-example` in `pipeline.yml` with your own GitHub name in
-small letters. The `staging` and `production` jobs need a cloud project; the course explains what each
-needs, and what is left out on purpose.
+Fork the repository and the pipeline is green with no edits and no cloud account. A pull request runs the
+`test` job only. A push to `main` also runs `image`, which builds the image and pushes it to
+`ghcr.io/<your GitHub name, in small letters>/tiffin`; it appears under **Packages** in your profile.
+The `staging` and `production` jobs are skipped until the repository has a variable called `GCP_PROVIDER`
+(Settings, then Secrets and variables, then Actions, then Variables). They need a cloud project; the course
+explains what each needs, and what is left out on purpose.
+
+See real runs under the **Actions** tab of https://github.com/yogeshparashar/tiffin.
